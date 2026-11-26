@@ -194,6 +194,31 @@ input {
   box-shadow: var(--shadow);
 }
 
+
+.world-hud__play-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.7rem;
+  line-height: 1;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.world-hud__play-btn:hover,
+.world-hud__play-btn.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
 .world-hud__date-bound {
   font-family: var(--mono);
   font-size: 0.68rem;

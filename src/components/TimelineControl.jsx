@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { formatDateKey } from '../data/inflationMath.js';
 
 /**
- * Seletor de data minimalista, integrado ao mundo.
+ * Seletor de data minimalista, integrado ao mundo, com reprodução automática.
  */
 export default function TimelineControl({
   periods,
@@ -10,15 +11,56 @@ export default function TimelineControl({
   mode,
   onModeChange,
 }) {
+  const [playing, setPlaying] = useState(false);
+
+  const index = periods?.length ? Math.max(0, periods.indexOf(endDate)) : 0;
+  const atEnd = !periods?.length || index >= periods.length - 1;
+
+  // Pause when switching islands/datasets
+  useEffect(() => {
+    setPlaying(false);
+  }, [periods]);
+
+  useEffect(() => {
+    if (!playing || !periods?.length) return;
+    if (index >= periods.length - 1) {
+      setPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      onEndDateChange(periods[Math.min(index + 1, periods.length - 1)]);
+    }, 55);
+    return () => window.clearTimeout(timer);
+  }, [playing, index, periods, onEndDateChange]);
+
   if (!periods?.length) return null;
 
-  const index = Math.max(0, periods.indexOf(endDate));
   const minLabel = formatDateKey(periods[0]);
   const maxLabel = formatDateKey(periods[periods.length - 1]);
   const currentLabel = formatDateKey(endDate || periods[periods.length - 1]);
 
+  function togglePlay() {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (atEnd) {
+      onEndDateChange(periods[0]);
+    }
+    setPlaying(true);
+  }
+
   return (
     <div className="world-hud__timeline">
+      <button
+        type="button"
+        className={`world-hud__play-btn${playing ? ' active' : ''}`}
+        onClick={togglePlay}
+        aria-label={playing ? 'Pausar linha do tempo' : 'Reproduzir evolução no tempo'}
+        title={playing ? 'Pausar evolução' : 'Assistir evolução da inflação'}
+      >
+        {playing ? '❚❚' : '▶'}
+      </button>
       <span className="world-hud__date-bound">{minLabel}</span>
       <div className="world-hud__slider">
         <input
@@ -27,7 +69,10 @@ export default function TimelineControl({
           max={periods.length - 1}
           step={1}
           value={index < 0 ? periods.length - 1 : index}
-          onChange={(e) => onEndDateChange(periods[Number(e.target.value)])}
+          onChange={(e) => {
+            setPlaying(false);
+            onEndDateChange(periods[Number(e.target.value)]);
+          }}
           aria-label="Data final"
         />
         <div className="world-hud__date-now">{currentLabel}</div>
