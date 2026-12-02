@@ -4,7 +4,7 @@
 
 :root {
   --bg: #070b14;
-  --bg-elevated: rgba(10, 16, 28, 0.55);
+  --bg-elevated: rgba(10, 16, 28, 0.82);
   --border: rgba(255, 255, 255, 0.12);
   --border-strong: rgba(56, 189, 248, 0.35);
   --text: #f1f5f9;
@@ -40,8 +40,16 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
 }
 
 /* ---------- Shell full viewport ---------- */
@@ -109,11 +117,18 @@ input {
   flex-wrap: wrap;
 }
 
-.world-hud--bottom {
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  width: min(720px, calc(100% - 32px));
+.world-dock {
+  position: absolute;
+  inset: auto 0 18px;
+  z-index: 8;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.world-dock > * {
+  pointer-events: auto;
 }
 
 .world-hud__cities,
@@ -181,8 +196,24 @@ input {
   border-color: var(--border-strong);
 }
 
+.world-hud__building-picker {
+  min-height: 36px;
+  max-width: min(240px, 100%);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color-scheme: dark;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+
 /* Timeline integrada */
 .world-hud__timeline {
+  width: min(720px, calc(100% - 32px));
   display: flex;
   align-items: center;
   gap: 12px;
@@ -212,11 +243,16 @@ input {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.world-hud__play-btn:hover,
+.world-hud__play-btn:hover:not(:disabled),
 .world-hud__play-btn.active {
   background: var(--text);
   color: var(--bg);
   border-color: var(--text);
+}
+
+.world-hud__play-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .world-hud__date-bound {
@@ -234,15 +270,12 @@ input {
 .world-hud__slider {
   flex: 1;
   min-width: 0;
-  position: relative;
-  padding-top: 14px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
 }
 
 .world-hud__date-now {
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  transform: translateX(-50%);
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 600;
@@ -255,12 +288,23 @@ input {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(167, 139, 250, 0.55));
-  outline: none;
+  height: 22px;
+  background: transparent;
+  border-radius: 6px;
   cursor: pointer;
   margin: 0;
+}
+
+.world-hud__slider input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #398cb2, #8173bf);
+}
+
+.world-hud__slider input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #398cb2, #8173bf);
 }
 
 .world-hud__slider input[type='range']::-webkit-slider-thumb {
@@ -268,6 +312,7 @@ input {
   appearance: none;
   width: 16px;
   height: 16px;
+  margin-top: -6px;
   border-radius: 50%;
   background: #f8fafc;
   border: 2px solid #38bdf8;
@@ -295,11 +340,10 @@ input {
 /* ---------- Detail card (click) ---------- */
 
 .detail-card {
-  position: absolute;
-  right: 16px;
-  bottom: 88px;
-  z-index: 9;
+  position: relative;
+  justify-self: end;
   width: min(280px, calc(100% - 32px));
+  margin-right: 16px;
   padding: 14px 16px 12px;
   border-radius: var(--radius);
   background: var(--bg-elevated);
@@ -354,6 +398,7 @@ input {
 }
 
 .detail-card__name {
+  margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -433,6 +478,8 @@ input {
   position: fixed;
   z-index: 100;
   pointer-events: none;
+  left: clamp(8px, calc(var(--pointer-x, 0px) + 16px), calc(100vw - 228px));
+  top: clamp(8px, calc(var(--pointer-y, 0px) + 16px), calc(100dvh - 140px));
   min-width: 160px;
   max-width: 220px;
   padding: 10px 12px;
@@ -547,9 +594,22 @@ input {
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 640px) {
+@media (hover: none) {
+  .tooltip {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-card,
+  .loader__skyline {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px), (pointer: coarse) {
   .world-hud--top {
-    top: 10px;
+    top: max(10px, env(safe-area-inset-top));
     left: 10px;
     right: 10px;
     gap: 8px;
@@ -557,20 +617,34 @@ input {
 
   .world-hud__cities button,
   .world-hud__time button {
-    padding: 6px 10px;
+    min-height: 44px;
+    padding: 6px 8px;
     font-size: 0.72rem;
   }
 
-  .world-hud--bottom {
-    bottom: 12px;
-    width: calc(100% - 20px);
+  .world-hud__icon-btn,
+  .world-hud__play-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .world-hud__building-picker,
+  .world-hud__mode button,
+  .world-hud__slider input[type='range'] {
+    min-height: 44px;
+  }
+
+  .world-dock {
+    bottom: max(12px, env(safe-area-inset-bottom));
   }
 
   .world-hud__timeline {
+    width: min(460px, calc(100% - 20px));
     flex-wrap: wrap;
     border-radius: 16px;
-    gap: 8px;
-    padding: 10px 12px;
+    gap: 3px 8px;
+    padding: 8px 12px;
+    justify-content: space-between;
   }
 
   .world-hud__date-bound {
@@ -583,9 +657,24 @@ input {
   }
 
   .detail-card {
-    right: 10px;
-    left: 10px;
-    width: auto;
-    bottom: 100px;
+    justify-self: center;
+    width: min(460px, calc(100% - 20px));
+    margin-right: 0;
+  }
+
+  .detail-card__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .detail-card__row {
+    padding-right: 38px;
+  }
+}
+
+@media (max-width: 360px) {
+  .world-hud__cities button,
+  .world-hud__time button {
+    padding-inline: 5px;
   }
 }

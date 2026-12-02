@@ -15,8 +15,7 @@ import {
   calculateTwelveMonthInflation,
 } from '../data/inflationMath.js';
 
-const DEFAULT_CAM = [ISLANDS.groups.origin.x + 18, 16, ISLANDS.groups.origin.z + 22];
-const DEFAULT_TARGET = [ISLANDS.groups.origin.x, 2, ISLANDS.groups.origin.z];
+const DEFAULT_TARGET = [ISLANDS.groups.origin.x, 17, ISLANDS.groups.origin.z];
 const WALK_SPEED = 12;
 const SPRINT_MULT = 2.2;
 const FLY_SPEED = 10;
@@ -34,9 +33,7 @@ export default function CityScene({
   hoveredId,
   onHover,
   onSelect,
-  cameraResetKey,
   onActiveIslandChange,
-  onTeleportRequest,
   teleportToken,
   timeOfDay = 'afternoon', // 'morning' | 'afternoon' | 'night'
 }) {
@@ -52,12 +49,8 @@ export default function CityScene({
         }}
         onPointerMissed={() => onSelect?.(null)}
       >
-        <PerspectiveCamera makeDefault position={DEFAULT_CAM} fov={45} near={0.1} far={250} />
-        <CameraController
-          resetKey={cameraResetKey}
-          teleportToken={teleportToken}
-          onTeleportRequest={onTeleportRequest}
-        />
+        <PerspectiveCamera makeDefault fov={45} near={0.1} far={250} />
+        <CameraController teleportToken={teleportToken} />
         <WalkControls />
         <IslandTracker onActiveIslandChange={onActiveIslandChange} />
         <DayNightCycle timeOfDay={timeOfDay} />
@@ -176,32 +169,30 @@ function buildProductItems(productsData, endDate, mode) {
 /*  Controles                                                          */
 /* ------------------------------------------------------------------ */
 
-function CameraController({ resetKey, teleportToken }) {
-  const { camera, controls } = useThree();
-  const lastReset = useRef(resetKey);
-  const lastTeleport = useRef(teleportToken);
+function CameraController({ teleportToken }) {
+  const lastTeleport = useRef();
 
-  useFrame(() => {
-    if (resetKey !== lastReset.current) {
-      lastReset.current = resetKey;
-      camera.position.set(...DEFAULT_CAM);
-      if (controls) {
-        controls.target.set(...DEFAULT_TARGET);
-        controls.update();
-      }
-    }
-    if (teleportToken && teleportToken !== lastTeleport.current) {
-      lastTeleport.current = teleportToken;
-      const { islandId } = teleportToken;
-      const island = ISLANDS[islandId] || ISLANDS.groups;
-      const ox = island.origin.x;
-      const oz = island.origin.z;
-      camera.position.set(ox + 18, 16, oz + 22);
-      if (controls) {
-        controls.target.set(ox, 2, oz);
-        controls.update();
-      }
-    }
+  useFrame(({ camera, controls, size }) => {
+    if (!controls || !size.width || !size.height || lastTeleport.current === teleportToken) return;
+
+    lastTeleport.current = teleportToken;
+    const island = ISLANDS[teleportToken?.islandId ?? 'groups'];
+    const { x, z } = island.origin;
+    const selected = island.id === 'selected';
+    const aspect = size.width / size.height;
+    // A ilha de itens tem prédios mais altos e ocupa mais espaço na horizontal.
+    const minDistance = selected ? 88 : 67;
+    const portraitDistance = (selected ? 44 : 36) / aspect;
+    const distance = Math.min(MAX_DISTANCE, Math.max(minDistance, portraitDistance));
+    const targetY = selected ? 29 : 17;
+
+    camera.position.set(
+      x + distance * (selected ? 0.28 : -0.28),
+      targetY + distance * 0.31,
+      z + distance * 0.9
+    );
+    controls.target.set(x, targetY, z);
+    controls.update();
   });
 
   return null;
@@ -221,12 +212,6 @@ function WalkControls() {
   });
 
   useEffect(() => {
-    const isTyping = (el) => {
-      if (!el || !(el instanceof HTMLElement)) return false;
-      const t = el.tagName;
-      return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || el.isContentEditable;
-    };
-
     const setKey = (e, pressed) => {
       switch (e.code) {
         case 'KeyW':
@@ -268,7 +253,10 @@ function WalkControls() {
     ];
 
     const onDown = (e) => {
-      if (isTyping(e.target)) return;
+      const target = e.target;
+      if (e.defaultPrevented || (target instanceof HTMLElement && (
+        target.isContentEditable || target.closest('button, input, select, textarea, a[href]')
+      ))) return;
       if (block.includes(e.code)) e.preventDefault();
       setKey(e, true);
     };

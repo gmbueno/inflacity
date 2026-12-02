@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CityScene from './components/CityScene.jsx';
 import InfoPanel from './components/InfoPanel.jsx';
 import TimelineControl from './components/TimelineControl.jsx';
@@ -28,11 +28,19 @@ export default function App() {
   const [mode, setMode] = useState('accumulated');
   const [selectedId, setSelectedId] = useState(null);
   const [hoveredId, setHoveredId] = useState(null);
-  const [cameraResetKey, setCameraResetKey] = useState(0);
   const [activeIsland, setActiveIsland] = useState('groups');
   const [teleportToken, setTeleportToken] = useState(null);
   const [timeOfDay, setTimeOfDay] = useState('afternoon');
-  const [mouse, setMouse] = useState({ x: 0, y: 0 });
+  const buildingPicker = useRef(null);
+
+  const buildingOptions = useMemo(() => {
+    const groups = IPCA_GROUPS.map(({ id, fullName }) => ({ id, fullName }));
+    const products = Object.entries(productsParsed?.products ?? {}).map(([code, product]) => ({
+      id: `sel:${code}`,
+      fullName: product.fullName,
+    }));
+    return { groups, products };
+  }, [productsParsed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -163,14 +171,20 @@ export default function App() {
   const selectedBuilding = selectedId != null ? buildingStats[selectedId] : null;
   const hoveredBuilding = hoveredId != null ? buildingStats[hoveredId] : null;
 
-  const handleMouseMove = useCallback((e) => {
-    setMouse({ x: e.clientX, y: e.clientY });
+  const handlePointerMove = useCallback(({ currentTarget, clientX, clientY }) => {
+    currentTarget.style.setProperty('--pointer-x', `${clientX}px`);
+    currentTarget.style.setProperty('--pointer-y', `${clientY}px`);
   }, []);
 
   const goToIsland = useCallback((islandId) => {
     setActiveIsland(islandId);
-    setTeleportToken({ islandId, t: Date.now() });
+    setTeleportToken({ islandId });
   }, []);
+
+  function closeBuildingDetails() {
+    setSelectedId(null);
+    buildingPicker.current?.focus();
+  }
 
   if (status === 'loading') {
     return (
@@ -199,7 +213,7 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell app-shell--immersive" onMouseMove={handleMouseMove}>
+    <div className="app-shell app-shell--immersive" onPointerMove={handlePointerMove}>
       <div className="app-stage app-stage--full">
         <CityScene
           groupsData={groupsParsed.groups}
@@ -210,7 +224,6 @@ export default function App() {
           hoveredId={hoveredId}
           onHover={setHoveredId}
           onSelect={setSelectedId}
-          cameraResetKey={cameraResetKey}
           onActiveIslandChange={setActiveIsland}
           teleportToken={teleportToken}
           timeOfDay={timeOfDay}
@@ -222,6 +235,7 @@ export default function App() {
             <button
               type="button"
               className={activeIsland === 'groups' ? 'active' : ''}
+              aria-pressed={activeIsland === 'groups'}
               onClick={() => goToIsland('groups')}
             >
               Grupos
@@ -229,6 +243,7 @@ export default function App() {
             <button
               type="button"
               className={activeIsland === 'selected' ? 'active' : ''}
+              aria-pressed={activeIsland === 'selected'}
               onClick={() => goToIsland('selected')}
               disabled={!productsParsed}
             >
@@ -246,6 +261,7 @@ export default function App() {
                 key={opt.id}
                 type="button"
                 className={timeOfDay === opt.id ? 'active' : ''}
+                aria-pressed={timeOfDay === opt.id}
                 onClick={() => setTimeOfDay(opt.id)}
               >
                 {opt.label}
@@ -256,16 +272,42 @@ export default function App() {
           <button
             type="button"
             className="world-hud__icon-btn"
-            onClick={() => setCameraResetKey((k) => k + 1)}
-            title="Reset câmera"
-            aria-label="Reset câmera"
+            onClick={() => goToIsland(activeIsland)}
+            title="Recentrar câmera"
+            aria-label="Recentrar câmera"
           >
             ◎
           </button>
+
+          <select
+            ref={buildingPicker}
+            className="world-hud__building-picker"
+            aria-label="Detalhes dos prédios"
+            aria-controls={selectedBuilding ? 'building-details' : undefined}
+            value={selectedId ?? ''}
+            onChange={({ target }) => {
+              const id = target.value;
+              setSelectedId(buildingStats[id]?.group.id ?? null);
+            }}
+          >
+            <option value="">Detalhes dos prédios</option>
+            <optgroup label="Grupos do IPCA">
+              {buildingOptions.groups.map(({ id, fullName }) => (
+                <option key={id} value={id}>{fullName}</option>
+              ))}
+            </optgroup>
+            {buildingOptions.products.length > 0 && (
+              <optgroup label="Itens selecionados">
+                {buildingOptions.products.map(({ id, fullName }) => (
+                  <option key={id} value={id}>{fullName}</option>
+                ))}
+              </optgroup>
+            )}
+          </select>
         </div>
 
-        {/* Timeline integrada — rodapé */}
-        <div className="world-hud world-hud--bottom">
+        <div className="world-dock">
+          <InfoPanel building={selectedBuilding} mode={mode} onClose={closeBuildingDetails} />
           <TimelineControl
             periods={activePeriods}
             endDate={endDate}
@@ -274,20 +316,11 @@ export default function App() {
             onModeChange={setMode}
           />
         </div>
-
-        {/* Detalhe do prédio — flutuante */}
-        <InfoPanel
-          building={selectedBuilding}
-          mode={mode}
-          onClose={() => setSelectedId(null)}
-        />
       </div>
 
       <Tooltip
         building={hoveredBuilding}
         mode={mode}
-        x={mouse.x + 16}
-        y={mouse.y + 16}
         visible={hoveredId != null && hoveredId !== selectedId}
       />
     </div>

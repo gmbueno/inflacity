@@ -11,22 +11,27 @@ export default function InfoPanel({ building, mode, onClose }) {
   if (!building) return null;
 
   const { group, stats } = building;
+  const windowLabel = stats.monthsUsed === 1 ? '1 mês' : `${stats.monthsUsed} meses`;
 
   return (
-    <div className="detail-card" role="dialog" aria-label={group.fullName}>
-      <button type="button" className="detail-card__close" onClick={onClose} aria-label="Fechar">
-        ×
-      </button>
+    <section
+      className="detail-card"
+      id="building-details"
+      aria-labelledby="building-details-name"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') onClose();
+      }}
+    >
       <div className="detail-card__row">
         <span
           className="detail-card__dot"
           style={{ background: group.color, boxShadow: `0 0 12px ${group.color}` }}
         />
         <div>
-          <div className="detail-card__name">{group.fullName}</div>
+          <h2 className="detail-card__name" id="building-details-name">{group.fullName}</h2>
           <div className="detail-card__meta">
             {formatDateKey(stats.startDate)} → {formatDateKey(stats.endDate)}
-            {mode === 'twelveMonths' ? ' · 12 meses' : ''}
+            {mode === 'twelveMonths' && stats.monthsUsed > 0 && ` · ${windowLabel}`}
           </div>
         </div>
       </div>
@@ -39,6 +44,9 @@ export default function InfoPanel({ building, mode, onClose }) {
           <span>últ. mês {formatPct(stats.lastMonthly)}</span>
         )}
       </div>
-    </div>
+      <button type="button" className="detail-card__close" onClick={onClose} aria-label="Fechar detalhes">
+        ×
+      </button>
+    </section>
   );
 }

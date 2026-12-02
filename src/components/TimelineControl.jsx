@@ -58,6 +58,7 @@ export default function TimelineControl({
         onClick={togglePlay}
         aria-label={playing ? 'Pausar linha do tempo' : 'Reproduzir evolução no tempo'}
         title={playing ? 'Pausar evolução' : 'Assistir evolução da inflação'}
+        disabled={periods.length < 2}
       >
         {playing ? '❚❚' : '▶'}
       </button>
@@ -68,33 +69,36 @@ export default function TimelineControl({
           min={0}
           max={periods.length - 1}
           step={1}
-          value={index < 0 ? periods.length - 1 : index}
+          value={index}
           onChange={(e) => {
             setPlaying(false);
             onEndDateChange(periods[Number(e.target.value)]);
           }}
           aria-label="Data final"
+          aria-valuetext={currentLabel}
         />
         <div className="world-hud__date-now">{currentLabel}</div>
       </div>
       <span className="world-hud__date-bound">{maxLabel}</span>
 
-      <div className="world-hud__mode" role="group" aria-label="Modo de altura">
+      <div className="world-hud__mode" role="group" aria-label="Período da inflação">
         <button
           type="button"
           className={mode === 'accumulated' ? 'active' : ''}
+          aria-pressed={mode === 'accumulated'}
           onClick={() => onModeChange('accumulated')}
           title="Acumulado desde a base"
         >
-          Σ
+          Acumulado
         </button>
         <button
           type="button"
           className={mode === 'twelveMonths' ? 'active' : ''}
+          aria-pressed={mode === 'twelveMonths'}
           onClick={() => onModeChange('twelveMonths')}
           title="Últimos 12 meses"
         >
-          12m
+          12 meses
         </button>
       </div>
     </div>

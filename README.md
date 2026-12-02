@@ -88,7 +88,7 @@ Se o unificado não existir, o app mostra:
 índice_0 = 1
 índice_t = índice_{t-1} × (1 + monthly_variation / 100)
 andares  = 10 × índice_final
-altura_3d = andares × 0.4
+altura_3d = max(andares, 1) × 0.8
 ```
 
 O acumulado **não** vem do SIDRA — só a variação mensal.
@@ -127,10 +127,11 @@ src/
 |----------|--------|
 | Arrastar / scroll | Orbitar e zoom |
 | Hover | Tooltip |
-| Clique | Painel com detalhes |
+| Clique no prédio ou use «Detalhes dos prédios» | Painel com detalhes do grupo ou item |
 | Slider de data | Data final (desde a base, tipicamente jul/2006) |
+| Play / Pause | Reproduzir ou pausar a evolução mês a mês |
 | Acumulado / 12 meses | Métrica de altura |
-| Reset câmera | Enquadramento inicial |
+| Recentrar câmera | Reenquadrar a ilha atual |
 
 ## Fonte
 

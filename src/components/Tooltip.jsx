@@ -3,7 +3,7 @@ import { formatPct, formatFloors, formatDateKey } from '../data/inflationMath.js
 /**
  * Tooltip flutuante no hover (HTML overlay, não 3D).
  */
-export default function Tooltip({ building, mode, x, y, visible }) {
+export default function Tooltip({ building, mode, visible }) {
   if (!visible || !building) return null;
 
   const { group, stats } = building;
@@ -11,13 +11,7 @@ export default function Tooltip({ building, mode, x, y, visible }) {
     mode === 'twelveMonths' ? '12 meses' : 'acumulado';
 
   return (
-    <div
-      className="tooltip"
-      style={{
-        left: x,
-        top: y,
-      }}
-    >
+    <div className="tooltip" aria-hidden="true">
       <div className="tooltip__head">
         <span
           className="tooltip__dot"
